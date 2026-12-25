@@ -277,5 +277,4 @@ internal use. Redistributing it, hosting it for others or removing the credit is
 **[Meet the creator](https://codingsuru.github.io/)**
 
 </div>
-#   L e a d S c o u t  
- 
+#
