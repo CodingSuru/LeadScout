@@ -1,0 +1,21 @@
+# Render settings: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: leadscout
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-deploy.txt
+    # one worker only: a running search and the signed-in users are kept in memory
+    startCommand: gunicorn -w 1 --threads 8 --timeout 120 -b 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SUPABASE_URL
+        value: https://smneigzybuawfvsbkcnu.supabase.co
+      - key: SUPABASE_KEY              # the PUBLISHABLE (anon) key, never the secret one
+        sync: false
+      - key: LEADSCOUT_SECRET
+        generateValue: true
+      - key: LEADSCOUT_ALLOWED_EMAILS  # who may sign in, e.g. you@x.com,@company.com (empty = anyone)
+        sync: false

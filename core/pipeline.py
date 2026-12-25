@@ -698,7 +698,7 @@ def _run(profile, opts, job):
         if not batch:
             return
         with ThreadPoolExecutor(max_workers=int(opts.get("workers", 3))) as ex:
-            futs = [ex.submit(_guarded_company, d, u, profile, opts, job, role_re) for d, u in batch]
+            futs = [ex.submit(db.bind(_guarded_company), d, u, profile, opts, job, role_re) for d, u in batch]
             for f in futs:
                 try:
                     f.result()
@@ -892,7 +892,7 @@ def verify_phase(job, opts):
             errors.record(f"verifying {x.get('email')}", e)
             job.inc("errors")
     with ThreadPoolExecutor(max_workers=3 if r in ("local", "provider") else 2) as ex:
-        list(ex.map(one, todo))
+        list(ex.map(db.bind(one), todo))
 
 
 def verify_only(job, vid, opts):

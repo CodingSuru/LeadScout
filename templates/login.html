@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{ about.AUTHOR }}">
+<title>Sign in - LeadScout</title>
+<link rel="icon" href="/static/logo.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:#F5F5DC;color:#000;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{width:100%;max-width:400px;background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:26px}
+h1{font:700 34px/1 "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;margin:14px 0 4px}
+label{display:block;font-weight:700;margin:14px 0 4px}
+input{width:100%;padding:11px;font:inherit;border:3px solid #000;border-radius:6px}
+button{width:100%;margin-top:16px;padding:12px;font:700 17px "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;background:#00C2CB;border:3px solid #000;border-radius:6px;box-shadow:4px 4px 0 #000;cursor:pointer}
+button.alt{background:#fff}
+button:disabled{opacity:.55}
+#msg{min-height:1.4em;margin:14px 0 0;font-weight:700}
+small a{color:#000}
+</style>
+</head>
+<body>
+<main>
+  <img src="/static/logo.svg" width="64" alt="LeadScout logo">
+  <h1>LeadScout</h1>
+  <div>AI lead gen 2.0. Sign in to see your leads.</div>
+  <form id="f">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
+    <label for="password">Password (8 characters or more)</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+    <button id="login" value="login">Sign in</button>
+    <button id="signup" value="signup" class="alt">Create account</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <small>Your account and leads are stored in Supabase. By <a href="{{ about.URL }}" target="_blank" rel="noopener author">{{ about.AUTHOR }}</a>.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const action=(e.submitter&&e.submitter.value)||'login';
+  $('msg').textContent='Please wait...';$('login').disabled=$('signup').disabled=true;
+  try{
+    const r=await fetch('/api/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});
+    const d=await r.json();
+    if(d.ok){location.href='/';return}
+    $('msg').textContent=d.error||d.message||'Something went wrong.';
+  }catch(err){$('msg').textContent='Cannot reach the server.'}
+  $('login').disabled=$('signup').disabled=false;
+});
+</script>
+</body>
+</html>

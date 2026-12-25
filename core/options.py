@@ -2,6 +2,8 @@
 """Turns whatever the page (or a script) sends as run options into safe, complete settings.
 Wrong types, missing values, negative numbers and absurd sizes are replaced by sensible values instead of crashing."""
 
+import os
+
 ENGINES = {"duckduckgo", "yahoo", "brave", "mojeek", "startpage", "google"}
 NUM = {  # key: (default, low, high, kind)
     "target_leads": (0, 0, 5000, int), "max_queries": (150, 1, 500, int), "results_per_query": (10, 1, 30, int),
@@ -59,4 +61,6 @@ def clean(raw):
     o["kinds"] = kinds or "pi"
     prio = str(raw.get("prio") or "email").lower()
     o["prio"] = prio if prio in ("email", "phone") else "email"
+    if os.environ.get("SUPABASE_URL"):  # online: a user must not point the server at addresses of their choosing
+        o.update(searx_url="", reacher_url="", socks_proxy="", render=False)
     return o

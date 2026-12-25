@@ -1,16 +1,42 @@
 # LeadScout - Copyright (c) 2026 Suryansh Singh. https://codingsuru.github.io/  See LICENSE.
-import contextlib, json, os, sqlite3, threading
+import contextlib, contextvars, json, os, sqlite3, threading
 
 from . import errors, profile as _profile
 
 DB_PATH = os.environ.get("LEADSCOUT_DB", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "leads.db"))
 _lock = threading.RLock()
+_path = contextvars.ContextVar("leadscout_db", default=None)  # online mode: each signed-in user has their own file
+
+
+def path():
+    return _path.get() or DB_PATH
+
+
+def use(p):
+    return _path.set(p)
+
+
+def release(token):
+    _path.reset(token)
+
+
+def bind(fn):
+    """A new thread does not inherit the current user's database: carry it over."""
+    mine = _path.get()
+
+    def run(*args, **kwargs):
+        token = _path.set(mine)
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _path.reset(token)
+    return run
 
 
 @contextlib.contextmanager
 def _conn():
     """One transaction on its own connection, always closed afterwards (sqlite3's own 'with' does not close)."""
-    c = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30)  # wait up to 30 s if another thread/program holds the file
+    c = sqlite3.connect(path(), check_same_thread=False, timeout=30)  # wait up to 30 s if another thread/program holds the file
     c.row_factory = sqlite3.Row
     try:
         with c:
@@ -28,7 +54,7 @@ def check():
     try:
         with _lock, _conn() as c:
             c.execute("SELECT 1 FROM projects LIMIT 1")
-        return True, DB_PATH
+        return True, path()
     except Exception as e:
         errors.record("database check", e)
         return False, f"{type(e).__name__}: {e}"

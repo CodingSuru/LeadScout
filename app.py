@@ -1,17 +1,20 @@
 # LeadScout - Copyright (c) 2026 Suryansh Singh. https://codingsuru.github.io/  See LICENSE.
-import json, os, sys, threading, time, re, socket, webbrowser
+import json, os, secrets, sys, threading, time, re, socket, webbrowser
 from urllib.parse import urlparse
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, g, jsonify, redirect, render_template, request, send_file, session
 from werkzeug.exceptions import HTTPException
 
-from core import about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
+from core import cloud, about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PROFILE_PATH = os.path.join(BASE, "profile.json")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # profiles are small; refuse absurd uploads
+app.secret_key = os.environ.get("LEADSCOUT_SECRET") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER_EXTERNAL_HOSTNAME") or os.environ.get("LEADSCOUT_HOSTS")))
 
 try:
     db.init()
@@ -19,33 +22,60 @@ try:
     tracking.init()
 except Exception as _e:  # cannot work without the database: say exactly what is wrong
     errors.record("opening the database", _e)
-    print(f"\nLeadScout cannot open its database ({db.DB_PATH}):\n  {type(_e).__name__}: {_e}\n"
+    print(f"\nLeadScout cannot open its database ({db.path()}):\n  {type(_e).__name__}: {_e}\n"
           "Close any other LeadScout window or program using leads.db, or move/rename leads.db and start again.\n", file=sys.stderr)
     raise SystemExit(1)
 
-state = {"profile": None, "job": pipeline.Job()}
+_local = {"profile": None, "job": pipeline.Job()}
+
+
+class _State:
+    """The profile and running search: one for this computer, or one per signed-in user online."""
+    def _now(self):
+        space = cloud.current()
+        return space.state if space else _local
+
+    def __getitem__(self, key):
+        return self._now()[key]
+
+    def __setitem__(self, key, value):
+        self._now()[key] = value
+
+
+state = _State()
 health.start_background()
+
+
+def _profile_path():
+    space = cloud.current()
+    return space.profile_path if space else PROFILE_PATH
 
 
 def _save_profile(p):
     """Write profile.json safely (temp file + replace) so a crash can never leave a half-written file."""
     try:
-        tmp = PROFILE_PATH + ".tmp"
+        path = _profile_path()
+        tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(p, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, PROFILE_PATH)
+        os.replace(tmp, path)
     except Exception as e:
         errors.record("saving profile.json", e)  # the profile still works in memory
 
 
-if os.path.exists(PROFILE_PATH):
+def _load_profile():
+    if not os.path.exists(_profile_path()):
+        return
     try:
-        with open(PROFILE_PATH, encoding="utf-8") as _f:
-            state["profile"] = prof.normalize(json.load(_f))
-        if not state["profile"]["target_roles"]:
-            state["profile"] = None
-    except Exception as _e:
-        errors.record("reading profile.json (it will be ignored; load your profile again)", _e)
+        with open(_profile_path(), encoding="utf-8") as f:
+            p = prof.normalize(json.load(f))
+        state["profile"] = p if p["target_roles"] else None
+    except Exception as e:
+        errors.record("reading profile.json (it will be ignored; load your profile again)", e)
+
+
+if not cloud.ENABLED:
+    _load_profile()
 
 
 # ---------------- helpers ----------------
@@ -75,8 +105,12 @@ def vids():
     return v, db.visible(v, only=request.args.get("only") == "1")
 
 
-# ---------------- only this computer's own LeadScout page may talk to the app ----------------
+# ---------------- only LeadScout's own page may talk to the app ----------------
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+# A public address is accepted only when sign-in is on, so the app can never be online without a password.
+if cloud.ENABLED:
+    LOCAL_HOSTS |= {h.strip().lower() for h in (os.environ.get("LEADSCOUT_HOSTS", "") + ","
+                    + os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")).split(",") if h.strip()}
 
 
 @app.before_request
@@ -85,13 +119,93 @@ def only_local_page():
     API credits (cross-site requests and DNS rebinding)."""
     host = request.host.rsplit(":", 1)[0] if not request.host.endswith("]") else request.host
     if host.lower() not in LOCAL_HOSTS:
-        return jsonify(error="LeadScout only answers on 127.0.0.1 / localhost."), 403
+        return jsonify(error="LeadScout does not answer on this address."), 403
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("Origin")
         if origin and urlparse(origin).netloc.lower() != request.host.lower():
             return jsonify(error="Request blocked: it did not come from the LeadScout page."), 403
         if request.method == "POST" and not request.is_json:
             return jsonify(error="Request blocked: send JSON."), 415
+
+
+# ---------------- online mode: sign in with Supabase ----------------
+OPEN_PATHS = ("/login", "/healthz", "/static/", "/api/auth/")
+
+
+@app.before_request
+def require_sign_in():
+    if not cloud.ENABLED or request.path.startswith(OPEN_PATHS):
+        return
+    space = cloud.find(session.get("uid"))
+    if not space:  # not signed in, or the server restarted
+        if request.path.startswith(("/api", "/export")):
+            return jsonify(error="Please sign in again.", login=True), 401
+        return redirect("/login")
+    g.tokens = cloud.activate(space)
+
+
+@app.after_request
+def save_to_supabase(response):
+    space = cloud.current()
+    if space and request.method in ("POST", "DELETE", "PUT") and response.status_code < 400:
+        if space.state["job"].running:
+            space.watch_job()
+        elif not space.push():
+            response.headers["X-LeadScout-Unsaved"] = "1"
+    return response
+
+
+@app.teardown_request
+def leave_workspace(_error=None):
+    if "tokens" in g:
+        cloud.deactivate(g.pop("tokens"))
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
+
+
+@app.get("/login")
+def login_page():
+    if not cloud.ENABLED or cloud.find(session.get("uid")):
+        return redirect("/")
+    return render_template("login.html", about=about)
+
+
+@app.post("/api/auth/<action>")
+def auth(action):
+    if not cloud.ENABLED or action not in ("login", "signup", "logout"):
+        return jsonify(error="Not found."), 404
+    if action == "logout":
+        space = cloud.find(session.get("uid"))
+        if space:
+            space.push()
+        session.clear()
+        return jsonify(ok=True)
+    b = body()
+    email, password = str(b.get("email") or "").strip()[:200], str(b.get("password") or "")[:200]
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(password) < 8:
+        return jsonify(error="Enter a valid email and a password of at least 8 characters."), 400
+    if not cloud.allowed(email):
+        return jsonify(error="This email is not on the access list. Ask the owner to add it."), 403
+    try:
+        s = cloud.sign_up(email, password) if action == "signup" else cloud.sign_in(email, password)
+        if not s:
+            return jsonify(message="Check your email to confirm the account, then sign in.")
+        space = cloud.open_workspace(s)
+    except cloud.CloudError as e:
+        return jsonify(error=str(e)), 400
+    tokens = cloud.activate(space)
+    try:
+        if not state["job"].running:
+            _load_profile()
+    finally:
+        cloud.deactivate(tokens)
+    space.record_login()
+    session.clear()
+    session["uid"] = space.uid
+    return jsonify(ok=True)
 
 
 # ---------------- errors: always a clear JSON answer, never a raw crash page ----------------
@@ -111,12 +225,15 @@ def on_error(e):
 
 @app.get("/api/errors")
 def get_errors():
+    if cloud.ENABLED:  # the log is shared by all users of the server
+        return jsonify(errors=[], log_file="")
     return jsonify(errors=errors.recent(50), log_file=errors.LOG_PATH)
 
 
 @app.get("/")
 def index():
-    return render_template("index.html", about=about, max_queries=dork.MAX_QUERIES)
+    space = cloud.current()
+    return render_template("index.html", about=about, max_queries=dork.MAX_QUERIES, user=space.email if space else "")
 
 
 # ---------------- dork search: finds that the user reviews by hand ----------------
@@ -225,7 +342,7 @@ def contact():
 
 @app.route("/api/reporting", methods=["GET", "POST"])
 def reporting():
-    if request.method == "POST":
+    if request.method == "POST" and not cloud.ENABLED:  # online, the server owner decides
         report.set_enabled(body().get("on"))
     return jsonify(on=report.enabled())
 
@@ -346,7 +463,7 @@ def start():
 
 def _launch(job, target, args, vid):
     try:
-        threading.Thread(target=target, args=args, daemon=True).start()
+        threading.Thread(target=db.bind(target), args=args, daemon=True).start()
     except Exception as e:  # could not even start: never leave the app 'busy'
         job.running = False
         errors.record("starting the search", e)
@@ -501,7 +618,7 @@ def verify_now():
         return jsonify(error="No leads yet. Run a search first."), 400
     job.begin(v, db.visible(v))
     try:
-        threading.Thread(target=pipeline.verify_only, args=(job, v, options.clean(b.get("opts"))), daemon=True).start()
+        threading.Thread(target=db.bind(pipeline.verify_only), args=(job, v, options.clean(b.get("opts"))), daemon=True).start()
     except Exception as e:
         job.running = False
         errors.record("starting verification", e)

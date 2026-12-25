@@ -7,6 +7,7 @@ os.environ["LEADSCOUT_LOG"] = os.path.join(_tmp, "test.log")
 os.environ["LEADSCOUT_FEEDBACK"] = os.path.join(_tmp, "feedback.jsonl")
 os.environ["LEADSCOUT_SETTINGS"] = os.path.join(_tmp, "settings.json")
 os.environ["LEADSCOUT_REPORT"] = "0"  # tests must never send anything to the creator
+os.environ["SUPABASE_URL"] = ""  # these tests are for the on-your-computer mode, even if a .env file exists
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
