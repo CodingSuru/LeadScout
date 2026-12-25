@@ -1,0 +1,14 @@
+flask>=3.0
+requests>=2.31
+beautifulsoup4>=4.12
+phonenumbers>=8.13
+dnspython>=2.6
+openpyxl>=3.1
+ddgs>=9.0
+wordfreq>=3.1
+aiodns>=3.2
+aiosmtplib>=5.1.1
+email-validator>=2.2
+backoff>=2.2
+PySocks>=1.7.1
+tldextract>=5.1

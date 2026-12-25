@@ -1,0 +1,13 @@
+# personal data and local files: never publish these
+_backup/
+*.db
+*.db-wal
+*.db-shm
+*.log
+feedback.jsonl
+profile.json
+workpulse_*.json
+__pycache__/
+.vscode/
+settings.json
+.venv/

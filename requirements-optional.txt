@@ -1,0 +1,5 @@
+# Optional extras. Not part of LeadScout; each has its own licence.
+gender-guesser>=0.4        # GPLv3 licence: better first-name recognition. Do not bundle it with a distributed copy.
+rapidocr-onnxruntime       # read emails/phones shown as pictures
+pillow
+playwright                 # open JavaScript-heavy sites (then: playwright install chromium)

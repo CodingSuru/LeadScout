@@ -1,0 +1,617 @@
+<!doctype html>
+<!-- LeadScout - Copyright (c) 2026 Suryansh Singh. All rights reserved. https://codingsuru.github.io/  See LICENSE. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{ about.AUTHOR }}">
+<title>LeadScout</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--teal:#00C2CB;--magenta:#FF00FF;--yellow:#FFD700;--green:#22C55E;--black:#000;--white:#fff;--paper:#F5F5DC;--grey:#DAD8C4;
+--line:3px solid var(--black);--r:4px;--sh:4px 4px 0 var(--black);--head:"Archivo Narrow","Roboto Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--black);font:14px/1.45 system-ui,"Segoe UI",sans-serif;display:grid;grid-template-columns:208px minmax(0,1fr);height:100vh;overflow:hidden}
+h1,h2,h3,button,.btn,.tag,.stat,th,label.t,.word{font-family:var(--head);font-stretch:condensed}
+h1,h2,h3{text-transform:uppercase;line-height:1.05;margin:0;font-weight:800}
+h1{font-size:28px}h2{font-size:20px;border-bottom:var(--line);padding-bottom:6px;margin-bottom:8px}
+a{color:var(--black);font-weight:700}p{margin:0 0 8px}small{font-size:12px}
+:focus-visible{outline:4px solid var(--magenta);outline-offset:2px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;min-height:40px;padding:6px 10px;border:var(--line);border-radius:var(--r);background:var(--white);color:var(--black);font:inherit}
+textarea{font:12px/1.45 ui-monospace,Consolas,monospace;resize:none}
+label.t{display:block;font-weight:800;text-transform:uppercase;font-size:12px;margin:8px 0 2px}
+label.c{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
+input[type=checkbox],input[type=radio]{appearance:none;flex:none;width:22px;height:22px;margin:0;border:var(--line);background:var(--white);display:grid;place-items:center;cursor:pointer}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]:checked{background:var(--black)}input[type=checkbox]:checked::after{content:"✓";color:var(--white);font:800 14px/1 system-ui}
+input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--black)}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 14px;background:var(--white);color:var(--black);border:var(--line);border-radius:var(--r);box-shadow:var(--sh);font-size:15px;font-weight:800;text-transform:uppercase;cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover,.btn:hover{background:var(--yellow)}button:active,.btn:active{transform:translate(4px,4px);box-shadow:none}
+.primary{background:var(--teal)}.danger{background:var(--magenta)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.creator{background:var(--magenta)}
+
+/* side rail */
+nav{background:var(--yellow);border-right:var(--line);display:flex;flex-direction:column;padding:12px;gap:8px;min-height:0;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:8px;margin-bottom:8px;text-decoration:none}
+.brand img{width:44px;height:44px}
+.word{font-size:24px;font-weight:800;line-height:.95;text-transform:uppercase}
+.word b{display:block;background:var(--black);color:var(--yellow);padding:0 4px}
+nav button{justify-content:flex-start;box-shadow:none;width:100%}
+nav button.on{background:var(--teal);box-shadow:var(--sh)}
+nav .count{margin-left:auto;border:2px solid var(--black);border-radius:99px;background:var(--white);padding:0 7px;font-size:12px}
+nav footer{margin-top:auto;font-size:11px;line-height:1.4}
+
+/* main area */
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:var(--line);background:var(--white)}
+.top h1{flex:1;min-width:0}
+.view{display:none;flex:1;min-height:0;overflow:auto;padding:16px 20px}
+.view.on{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--white);border:var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px;min-width:0}
+.cols{display:grid;gap:16px;flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cols>.card{display:flex;flex-direction:column;overflow:auto}
+.split{display:grid;gap:16px;flex:1;min-height:0;grid-template-columns:300px minmax(0,1fr)}
+.split>*{min-height:0}.split>.card{overflow:auto}
+.stack{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.stat{border:var(--line);border-radius:var(--r);padding:4px 2px;text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;line-height:1.1}
+.stat b{display:block;font-size:24px}.stat.hl{background:var(--teal)}
+.progress{height:16px;flex:none;border:var(--line);border-radius:var(--r);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:var(--teal);border-right:var(--line)}
+.log{flex:1;min-height:90px;background:var(--black);color:var(--paper);font:11px/1.6 ui-monospace,Consolas,monospace;padding:8px;border-radius:var(--r);overflow:auto;white-space:pre-wrap}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{box-shadow:none;min-height:36px}.tabs button.on{background:var(--teal);box-shadow:var(--sh)}
+.tw{flex:1;min-height:160px;overflow:auto;border:var(--line);border-radius:var(--r);background:var(--white)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--black);color:var(--white);text-transform:uppercase;text-align:left;font-size:13px}
+th,td{padding:6px 10px;border-bottom:2px solid var(--black);text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+tbody tr:hover{background:var(--paper)}td button{box-shadow:none;min-height:32px;padding:0 8px;font-size:13px}
+td input[type=text]{min-height:32px;min-width:130px;border-width:2px;padding:2px 6px}
+.tag{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;padding:1px 7px;border:2px solid var(--black);border-radius:var(--r);background:var(--white)}
+.tA,.vvalid{background:var(--teal)}.tB,.vrisky{background:var(--yellow)}.tC,.vother{background:var(--grey)}.vinvalid{background:var(--magenta)}
+.banner{border:var(--line);border-radius:var(--r);padding:8px 12px;background:var(--white)}
+.banner.ok{background:var(--green)}.banner.warn{background:var(--yellow)}.banner.err{background:var(--magenta)}
+.empty{flex:1;display:grid;place-content:center;text-align:center;border:var(--line);border-radius:var(--r);background:var(--white);padding:24px;min-height:160px}
+.empty b{display:block;font:800 22px var(--head);text-transform:uppercase}
+.hide{display:none!important}
+.ask{margin:0 0 8px;padding-left:20px}
+.slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;min-height:300px}
+.slide img{width:100%;height:auto}.slide h3{font-size:22px;margin-bottom:8px}
+.dots{flex:1;display:flex;justify-content:center;gap:8px}
+.dots button{width:18px;min-height:18px;height:18px;padding:0;border-radius:50%;box-shadow:none}.dots button.on{background:var(--black)}
+@media (max-width:640px){.slide{grid-template-columns:minmax(0,1fr)}}
+nav .count.alert{background:var(--magenta);margin-left:4px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters label.t{margin:0 0 2px}.filters select,.filters input:not([type=checkbox]){min-height:36px;width:auto}
+.notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 20px 0}
+.notice div{flex:1;min-width:240px}
+#v_api .split{grid-template-columns:330px minmax(0,1fr)}
+#v_api .card label.t{margin:5px 0 1px}#v_api .card input{min-height:34px}#v_api h2{margin-top:6px}
+dialog{background:var(--paper);border:var(--line);border-radius:var(--r);box-shadow:12px 12px 0 var(--black);padding:0;width:min(600px,94vw);max-height:88vh;color:var(--black)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:var(--line)}
+dialog header h2{flex:1;border:0;margin:0;padding:0}
+dialog .body{padding:14px;overflow:auto;max-height:calc(88vh - 70px)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;width:min(340px,92vw)}
+.toast{border:var(--line);box-shadow:var(--sh);border-radius:var(--r);background:var(--teal);padding:8px 12px;font-weight:700}.toast.bad{background:var(--magenta)}
+
+@media (max-width:1100px){ .cols{grid-template-columns:repeat(2,minmax(0,1fr));flex:none} }
+@media (max-width:800px){
+ body{display:flex;flex-direction:column;height:100dvh}
+ nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:var(--line);padding:8px;flex:none;align-items:center}
+ nav button{width:auto}nav footer,.word{display:none}.brand{margin:0}main{flex:1}
+ .top{padding:8px 12px}.top h1{font-size:20px}.view{padding:12px}
+ .cols,.split,.two,#v_api .split{grid-template-columns:minmax(0,1fr)}.split{flex:none}.tw{min-height:320px;flex:none}
+}
+@media (max-width:480px){ .stats{grid-template-columns:repeat(2,1fr)} .top .btn span{display:none} }
+</style></head><body>
+
+<nav aria-label="Main">
+  <a class="brand" href="#find"><img src="/static/logo.svg" alt="LeadScout logo"><span class="word">Lead<b>Scout</b></span></a>
+  <button data-view="find">Auto search</button>
+  <button data-view="api">API search</button>
+  <button data-view="results">Results <span class="count alert hide" id="pendingCount" title="Dork finds waiting for your check"></span></button>
+  <button data-view="limits">Help &amp; limits</button>
+  <button data-view="contact">Contact</button>
+  <footer>© 2026 {{ about.AUTHOR }}.<br>All rights reserved.</footer>
+</nav>
+
+<main>
+<div class="top">
+  <h1 id="title">Auto search</h1>
+  <button id="healthChip" class="hide" onclick="$('healthDlg').showModal()"></button>
+  <button id="problemChip" class="hide danger" onclick="showProblems()"></button>
+  <button onclick="openGuide()">How to use</button>
+  <a class="btn creator" href="{{ about.URL }}" target="_blank" rel="noopener author">★ Creator</a>
+</div>
+
+<div class="banner warn notice hide" id="notice" role="alert">
+  <div id="noticeText"></div>
+  <button class="primary" onclick="openReview()">Review finds</button><button onclick="dismissNotice()">Dismiss</button></div>
+
+<!-- AUTO SEARCH -->
+<section class="view" id="v_find">
+<div class="tabs"><button class="on" data-f="setup" onclick="findTab('setup')">3 steps to leads</button><button data-f="run" onclick="findTab('run')">Search progress</button></div>
+<div class="cols" id="f_setup">
+  <div class="card"><h2>1 · Copy the prompt</h2>
+    <p>This tells the AI what LeadScout needs.</p>
+    <textarea id="prompt" readonly style="flex:1;min-height:150px" aria-label="The prompt"></textarea>
+    <div class="bar" style="margin-top:12px"><button class="primary" onclick="copyPrompt()">Copy prompt</button></div></div>
+
+  <div class="card"><h2>2 · Tell your AI</h2>
+    <p>Paste the prompt into an AI chat. It will ask for these details:</p>
+    <ol class="ask"><li><b>What you sell</b> *</li><li><b>Which leads you need</b> *</li><li>Where they are</li><li>Whom to reach</li><li>Company size</li><li>What to avoid</li></ol>
+    <label class="t" for="example">Example reply to copy and change</label>
+    <textarea id="example" rows="6" style="flex:1;min-height:110px"></textarea>
+    <div class="bar" style="margin-top:12px"><button onclick="copyText($('example').value,'Example copied. Change it to match your business.')">Copy example</button>
+      <a class="btn" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a><a class="btn" href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude ↗</a></div></div>
+
+  <div class="card"><h2>3 · Paste the answer</h2>
+    <p>Copy the AI's whole reply and paste it here.</p>
+    <textarea id="ptext" style="flex:1;min-height:110px" placeholder="Paste the AI's answer (JSON) here" aria-label="AI answer"></textarea>
+    <div id="pmsg" style="margin-top:10px"></div>
+    <div class="bar" style="margin-top:12px"><button class="primary" onclick="searchLeads()">▶ Search leads</button><button onclick="$('file').click()">Upload file</button></div>
+    <input type="file" id="file" accept=".txt,.json,.md" class="hide"></div>
+</div>
+
+<div class="split hide" id="f_run">
+  <div class="card"><h2>Search</h2>
+    <div class="two"><div><label class="t" for="target">Target leads</label><input type="number" id="target" value="100" min="0" max="5000"></div>
+    <div><label class="t" for="minfit">Min company fit</label><input type="number" id="minfit" value="45" min="0" max="100"></div></div>
+    <div class="bar" style="margin-top:12px"><button class="primary" onclick="openStart()">▶ Start</button><button class="danger" onclick="stopJob()">■ Stop</button><button onclick="$('settingsDlg').showModal()">Settings</button></div>
+    <p style="margin-top:12px"><small>Free: reads public websites. If it finds nothing, it switches to dork search by itself, using the searches your AI wrote, and tells you.</small></p></div>
+  <div class="stack">
+    <div class="progress" role="progressbar" aria-label="Progress to target"><i id="bar"></i></div>
+    <div id="runLabel"><small>Not running</small></div>
+    <div class="stats"><div class="stat hl"><b id="s_leads">0</b>leads</div><div class="stat"><b id="s_leads_published">0</b>confirmed email</div><div class="stat"><b id="s_qualified">0</b>companies</div><div class="stat"><b id="s_rejected">0</b>rejected</div></div>
+    <div id="log" class="log" tabindex="0" aria-label="Run log">The run log appears here.</div></div>
+</div>
+</section>
+
+<!-- API SEARCH -->
+<section class="view" id="v_api">
+<div class="split">
+  <div class="card"><h2 style="margin-top:0">Your API keys</h2>
+    <small>Only these services are used here. Keys stay in this browser.</small>
+    <label class="t" for="places">Google Places (finds companies)</label><input type="password" id="places" data-key="places_key" autocomplete="off">
+    <label class="t" for="brave">Brave Search (finds companies)</label><input type="password" id="brave" data-key="brave_key" autocomplete="off">
+    <label class="t" for="hunter">Hunter (people, emails)</label><input type="password" id="hunter" data-key="hunter_key" autocomplete="off">
+    <label class="t" for="apollo">Apollo (people, company data)</label><input type="password" id="apollo" data-key="apollo_key" autocomplete="off">
+    <label class="t" for="prospeo">Prospeo (missing emails)</label><input type="password" id="prospeo" data-key="prospeo_key" autocomplete="off">
+    <label class="t" for="zerobounce">ZeroBounce (verify)</label><input type="password" id="zerobounce" data-key="zerobounce_key" autocomplete="off">
+    <label class="t" for="mv">MillionVerifier (verify)</label><input type="password" id="mv" data-key="millionverifier_key" autocomplete="off">
+    <label class="t" for="reacher">Reacher URL (verify, open source)</label><input type="text" id="reacher" data-key="reacher_url" placeholder="http://localhost:8080">
+    <div class="two"><div><label class="t" for="pcap">Lookups per run</label><input type="number" id="pcap" value="25" min="0" max="2000"></div>
+    <div><label class="t" for="apicap">Verifications</label><input type="number" id="apicap" value="40" min="0" max="500"></div></div>
+    <div class="bar" style="margin-top:10px"><button onclick="forgetKeys()">Forget keys</button></div></div>
+  <div class="stack">
+    <div class="filters">
+      <div><label class="t" for="a_ind">Company type</label><input type="text" id="a_ind" placeholder="software company"></div>
+      <div><label class="t" for="a_loc">Place</label><input type="text" id="a_loc" placeholder="Pune" style="width:130px"></div>
+      <div style="flex:1;min-width:180px"><label class="t" for="a_dom">Or company websites</label><input type="text" id="a_dom" placeholder="acme.com, zed.io" style="width:100%"></div>
+    </div>
+    <div class="filters">
+      <div><label class="t" for="a_project">Save leads in</label><select id="a_project"></select></div>
+      <button class="primary" onclick="apiSearch()">▶ Search with my APIs</button><button class="danger" onclick="stopJob()">■ Stop</button>
+      <div class="tabs"><button class="on" data-a="people" onclick="apiTab('people')">People</button><button data-a="companies" onclick="apiTab('companies')">Companies</button></div>
+    </div>
+    <div id="a_status"><small>Paid services may charge per lookup. Start with a small number.</small></div>
+    <div class="tw hide" id="a_tw"><table><thead id="a_head"></thead><tbody id="a_rows"></tbody></table></div>
+    <div class="empty" id="a_empty"></div>
+  </div>
+</div>
+</section>
+
+<!-- RESULTS -->
+<section class="view" id="v_results">
+<div class="bar">
+  <select id="project" style="width:220px" aria-label="Lead list" onchange="pickProject(this.value)"></select>
+  <button onclick="openManage()">Manage</button><span style="flex:1"></span>
+  <a id="dl" class="btn primary" href="#">Excel</a><a id="dlcsv" class="btn" href="#">CSV</a><button onclick="verifyNow()">Verify emails</button>
+</div>
+<div class="bar"><div class="tabs">
+  <button class="on" id="tab_all" onclick="tab('all')">All leads</button><button id="tab_due" onclick="tab('due')">Follow up <span id="dueN"></span></button><button id="tab_review" onclick="tab('review')">Needs review <span id="reviewN"></span></button>
+  <button id="tab_companies" onclick="tab('companies')">Companies</button><button id="tab_people" onclick="tab('people')">Decision makers</button>
+  <button id="tab_guess" onclick="tab('guess')">Unconfirmed</button><button id="tab_rej" onclick="tab('rej')">Skipped</button></div></div>
+<div class="filters">
+  <div><label class="t" for="f_source">Found by</label><select id="f_source" onchange="load()"><option value="">All methods</option><option value="auto">Auto search</option><option value="dork">Dork search</option><option value="api">API search</option></select></div>
+  <div><label class="t" for="f_period">When</label><select id="f_period" onchange="load()"><option value="">Any time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Choose dates</option></select></div>
+  <div class="hide" id="dates"><label class="t" for="f_from">From / to</label><input type="date" id="f_from" onchange="load()"> <input type="date" id="f_to" onchange="load()" aria-label="To date"></div>
+  <div><label class="t" for="f_need">Contact</label><select id="f_need" onchange="load()"><option value="any">Any</option><option value="email">Has email</option><option value="phone">Has phone</option><option value="both">Email and phone</option></select></div>
+  <div><label class="t" for="minconf">Confidence</label><select id="minconf" onchange="load()"><option value="0">Any</option><option value="50">50+</option><option value="70">70+</option><option value="85">85+</option></select></div>
+  <div><label class="t" for="f_status">Status</label><select id="f_status" onchange="load()"><option value="">Any</option><option value="new">New</option><option value="contacted">Contacted</option><option value="replied">Replied</option><option value="won">Won</option><option value="lost">Lost</option></select></div>
+  <label class="c"><input type="checkbox" id="f_signals" onchange="load()">Has buying signal</label>
+  <div style="flex:1;min-width:150px"><label class="t" for="f_q">Search</label><input type="text" id="f_q" placeholder="name, company, city" oninput="clearTimeout(window.qt);qt=setTimeout(load,300)" style="width:100%"></div>
+  <select id="tier" onchange="load()" aria-label="Tiers"><option value="A">Tier A only</option><option value="AB" selected>Tier A + B</option><option value="ABC">All tiers</option></select>
+  <label class="c"><input type="checkbox" id="confirmed" onchange="load()">Confirmed email only</label>
+</div>
+<div class="bar"><span id="tabNote"></span><span style="flex:1"></span>
+  <span class="bar hide" id="reviewTools"><button onclick="showQueries()">Google queries</button><button onclick="$('pasteDlg').showModal()">Paste Google results</button>
+  <select id="r_status" onchange="load()" aria-label="Review status" style="width:auto"><option value="pending">To review</option><option value="rejected">Rejected</option><option value="approved">Approved</option></select>
+  <button onclick="clearDork()">Clear list</button></span></div>
+<div class="tw hide" id="tw"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div class="empty" id="empty"></div>
+</section>
+
+<!-- LIMITS -->
+<section class="view" id="v_limits">
+<div class="tw"><table>
+<thead><tr><th>Limit</th><th>What it means</th><th>What you can do</th></tr></thead>
+<tbody id="limitRows"></tbody></table></div>
+</section>
+
+<!-- CONTACT -->
+<section class="view" id="v_contact">
+<div class="split">
+  <div class="card"><h2>Made by {{ about.AUTHOR }}</h2>
+    <p>LeadScout is designed and owned by {{ about.AUTHOR }}.</p>
+    <a class="btn creator" href="{{ about.URL }}" target="_blank" rel="noopener author">★ Creator portfolio</a>
+    <h2 style="margin-top:18px">Error reports</h2>
+    <label class="c"><input type="checkbox" id="c_reports" onchange="setReports(this.checked)">Send errors to the creator</label>
+    <p><small>Sent through formsubmit.co: the error type, where it happened and your operating system. Emails, web addresses, phone numbers and folder names are removed first. Your leads are not sent.</small></p>
+    <p style="margin-top:12px"><small>{{ about.COPYRIGHT }} Use is governed by the LICENSE file.</small></p></div>
+  <form class="card stack" onsubmit="sendContact(event)"><h2>Contact me</h2>
+    <div class="two"><div><label class="t" for="c_name">Your name</label><input type="text" id="c_name" required maxlength="100"></div>
+    <div><label class="t" for="c_email">Your email</label><input type="text" id="c_email" inputmode="email" required maxlength="200"></div></div>
+    <label class="t" for="c_kind">About</label><select id="c_kind"><option>Question</option><option>Problem</option><option>Wrong data</option><option>Idea</option><option>Other</option></select>
+    <label class="t" for="c_msg">Message</label><textarea id="c_msg" required maxlength="4000" style="flex:1;min-height:120px;font:14px system-ui"></textarea>
+    <p><small>Your name, email and message are sent to the creator through formsubmit.co.</small></p>
+    <div class="bar"><button class="primary" id="c_send">Send message</button></div></form>
+</div>
+</section>
+</main>
+
+<dialog id="settingsDlg"><header><h2>Search settings</h2><button onclick="this.closest('dialog').close()">Done</button></header><div class="body">
+<h2>Which leads to keep</h2>
+<div class="two"><div><label class="t">Keep leads that have</label>
+<label class="c"><input type="radio" name="need" value="any" checked onchange="needChanged()">Everything</label>
+<label class="c"><input type="radio" name="need" value="email" onchange="needChanged()">An email</label>
+<label class="c"><input type="radio" name="need" value="phone" onchange="needChanged()">A phone number</label>
+<label class="c"><input type="radio" name="need" value="both" onchange="needChanged()">Email and phone</label></div>
+<div><label class="t">Which emails count</label>
+<label class="c"><input type="checkbox" id="k_p" checked onchange="needChanged()">Personal (name@company)</label>
+<label class="c"><input type="checkbox" id="k_i" checked onchange="needChanged()">Company inbox (info@)</label>
+<label class="t">List first</label>
+<div class="bar"><label class="c"><input type="radio" name="prio" value="email" checked onchange="needChanged()">Emails</label>
+<label class="c"><input type="radio" name="prio" value="phone" onchange="needChanged()">Phones</label></div></div></div>
+<h2 style="margin-top:14px">How to search</h2>
+<div class="two">
+<div><label class="t" for="mq">Max search queries</label><input type="number" id="mq" value="150" min="1" max="500"></div>
+<div><label class="t" for="rpq">Results per query</label><input type="number" id="rpq" value="10" min="1" max="30"></div>
+<div><label class="t" for="mp">Pages per company</label><input type="number" id="mp" value="6" min="2" max="15"></div>
+<div><label class="t" for="workers">Parallel companies</label><input type="number" id="workers" value="3" min="1" max="8"></div>
+<div><label class="t" for="delay">Delay between queries (s)</label><input type="number" id="delay" value="3" min="1"></div>
+<div><label class="t" for="maxv">Max free verifications</label><input type="number" id="maxv" value="150" min="0" max="2000"></div>
+<div><label class="t" for="searx">SearxNG URL</label><input type="text" id="searx" placeholder="http://localhost:8080"></div>
+<div><label class="t" for="proxy">SOCKS5 proxy</label><input type="text" id="proxy" placeholder="socks5://host:1080"></div></div>
+<label class="t" for="dengines">Company search engines</label><input type="text" id="dengines" value="duckduckgo,yahoo,brave,mojeek">
+<label class="t" for="engines">Email search engines</label><input type="text" id="engines" value="duckduckgo,yahoo,brave,mojeek">
+<label class="c"><input type="checkbox" id="mine" checked>Mine “top companies” directory pages</label>
+<label class="c"><input type="checkbox" id="verify" checked>Verify emails</label>
+<label class="c"><input type="checkbox" id="guessed">Guess first.last emails (risky to send to)</label>
+<label class="c"><input type="checkbox" id="enrich" checked>Search the web for published emails</label>
+<label class="c"><input type="checkbox" id="deep" checked>Deep email search (slower)</label>
+<label class="c"><input type="checkbox" id="ocr" checked>Read emails shown as pictures</label>
+<label class="c"><input type="checkbox" id="render">Use a real browser for JavaScript sites</label></div></dialog>
+
+<dialog id="startDlg"><header><h2>Save these leads in</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body">
+<label class="t" for="s_project">Lead list</label><select id="s_project" onchange="$('nameBox').classList.toggle('hide',this.value!=='')"></select>
+<div id="nameBox"><label class="t" for="nname">New lead list name</label><input type="text" id="nname" maxlength="80"></div>
+<p style="margin-top:8px"><small>Companies already in that list are skipped.</small></p>
+<button class="primary" onclick="startNow()">Start search</button></div></dialog>
+
+<dialog id="manageDlg"><header><h2>Manage</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body">
+<div class="bar"><button onclick="useProfile()">Reuse this list's profile</button><button class="danger" onclick="delProject()">Delete lead list</button></div>
+<label class="t" for="supp">Do-not-contact list (one email or domain per line)</label>
+<textarea id="supp" rows="8"></textarea><div class="bar" style="margin-top:10px"><button onclick="saveSupp()">Save list</button></div></div></dialog>
+
+<dialog id="pasteDlg"><header><h2>Paste Google results</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body">
+<p>Run a query in Google yourself, select the results, copy, and paste here. Links, emails and phone numbers are picked out.</p>
+<textarea id="paste" rows="10" aria-label="Pasted results"></textarea><div class="bar" style="margin-top:10px"><button class="primary" onclick="sendPaste()">Add to review</button></div></div></dialog>
+
+<dialog id="cardDlg" style="width:min(760px,94vw)"><header><h2 id="cardTitle">Lead</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body" id="cardBody"></div></dialog>
+
+<dialog id="guideDlg" style="width:min(820px,94vw)" aria-label="How to use LeadScout"><header><h2>How to use LeadScout</h2><button onclick="this.closest('dialog').close()">Skip</button></header><div class="body">
+<div class="slide"><img src="/static/guide/step1.svg" alt="Copy the prompt in LeadScout">
+  <div><h3>Step 1 · Copy the prompt</h3><p>Press <b>Copy prompt</b> in box 1. You do not need to write or change anything in it.</p></div></div>
+<div class="slide hide"><img src="/static/guide/step2.svg" alt="Paste it into an AI chat and answer its questions">
+  <div><h3>Step 2 · Tell your AI</h3><p>Paste the prompt into ChatGPT, Claude or any AI chat, send it, then give it these details:</p>
+  <ol class="ask"><li><b>What you sell</b>: what it does, price, who uses it *</li><li><b>Which leads you need</b>: the kind of companies *</li><li><b>Where</b>: countries or cities</li><li><b>Whom to reach</b>: job titles</li><li><b>Company size</b></li><li><b>What to avoid</b>: industries, competitors</li></ol>
+  <p><small>* needed. Leave out anything you would not share with an AI service.</small></p></div></div>
+<div class="slide hide"><img src="/static/guide/step3.svg" alt="Paste the answer into LeadScout and search">
+  <div><h3>Step 3 · Paste and search</h3><p>The AI replies with a block of code. Copy the <b>whole reply</b>, paste it into box 3 and press <b>Search leads</b>.</p><p>Your leads appear under <b>Results</b>.</p></div></div>
+<div class="bar" style="margin-top:14px"><button id="g_back" onclick="slide(at-1)">← Back</button><span class="dots" id="g_dots"></span><button id="g_next" class="primary" onclick="slide(at+1)">Next →</button></div></div></dialog>
+
+<dialog id="queryDlg" style="width:min(820px,94vw)"><header><h2>Google queries</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body">
+<div class="two"><div><label class="t" for="d_ind">Company type</label><input type="text" id="d_ind"></div><div><label class="t" for="d_loc">Place</label><input type="text" id="d_loc"></div></div>
+<label class="t" for="d_roles">Roles (comma separated)</label><input type="text" id="d_roles">
+<div class="bar" style="margin:10px 0"><button class="primary" onclick="buildDorks()">Make queries</button></div>
+<div id="queryList"></div></div></dialog>
+
+<dialog id="healthDlg"><header><h2>For you: setup tip</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body" id="health"></div></dialog>
+<dialog id="problemDlg"><header><h2>Problems</h2><button onclick="this.closest('dialog').close()" aria-label="Close">✕</button></header><div class="body" id="errlist"></div></dialog>
+<dialog id="confirmDlg"><header><h2>Please confirm</h2></header><div class="body"><p id="ctext"></p><div class="bar"><button id="cno">Cancel</button><button id="cyes" class="primary">Confirm</button></div></div></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EMPTY={leads:[],guessed:[],companies:[],projects:[],items:[],errors:[],logs:[],values:[],queries:[],stats:{},counts:{pending:0,approved:0,rejected:0},
+ summary:{total:0,verified:0,route:0,guess:0,valid:0,risky:0,invalid:0,unknown:0,not_verified:0}};
+function toast(msg,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;$('toasts').appendChild(t);setTimeout(()=>t.remove(),5000)}
+function ask(text){return new Promise(res=>{const d=$('confirmDlg');$('ctext').textContent=text;d.returnValue='';
+  $('cyes').onclick=()=>d.close('yes');$('cno').onclick=()=>d.close();d.onclose=()=>res(d.returnValue==='yes');d.showModal()})}
+async function api(u,o){
+  try{
+    const r=await fetch(u,o);let d;
+    try{d=await r.json()}catch(e){d={error:`The server sent an unreadable answer (HTTP ${r.status}).`}}
+    if(!d||typeof d!=='object'||Array.isArray(d))d={error:'The server sent an unexpected answer.'};
+    if(!r.ok){d.error=d.error||`Request failed (HTTP ${r.status}).`;d.status=r.status;if(r.status>=500)toast(d.error,true);return Object.assign({},EMPTY,d)}
+    return d;
+  }catch(e){toast('Cannot reach LeadScout. Is the program still running?',true);return Object.assign({},EMPTY,{error:'network'})}}
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+window.addEventListener('error',e=>{toast('A page error occurred: '+(e.message||e),true);
+  fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:`${e.message} at line ${e.lineno}`})}).catch(()=>{})});
+async function showProblems(){const d=await api('/api/errors'),l=d.errors||[];
+  $('errlist').innerHTML=l.length?`<p><small>Full details: ${esc(d.log_file)}</small></p>`+l.map(e=>`<div class="banner" style="margin-bottom:6px"><b>${esc(e.where)}</b><br>${esc(e.error)}</div>`).join(''):'<p>No problems recorded.</p>';
+  $('problemDlg').showModal()}
+const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
+const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
+
+/* ---------- views ---------- */
+const TITLES={find:'Auto search',api:'API search',results:'Results',limits:'Help & limits',contact:'Contact'};
+function view(name){
+  if(!TITLES[name])name='find';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v_'+name));
+  document.querySelectorAll('nav [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
+  $('title').textContent=TITLES[name];if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);
+  if(name==='results')refreshProjects().then(load);if(name==='api')refreshProjects().then(loadApi);if(name==='contact')api('/api/reporting').then(d=>$('c_reports').checked=!!d.on)}
+document.querySelectorAll('nav [data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+addEventListener('hashchange',()=>view(location.hash.slice(1)));
+
+/* ---------- help and limits ---------- */
+$('limitRows').innerHTML=[
+['How it works','Auto search is free. API search uses only your paid services. Dork finds need your approval.','All three appear in Results. Filter by "Found by".'],
+['Accuracy','No tool can promise 100% correct leads.','Use confirmed emails only, and verify before sending.'],
+['Automatic switch','If auto search finds nothing or is blocked, dork search runs and you are told why.','Check the finds under Results > Needs review.'],
+['Buying signals','Read only from a company\'s own careers, news and blog pages. Some are missed or misread. API search reads no websites.','Open the proof link. Use "Check website for signals" on the Why card.'],
+['Free search engines','They slow down or block heavy use. When they block auto search, dork search is often blocked too.','Wait a while, add a SearxNG address, or paste Google results.'],
+['Dork finds','Unchecked. A search result can be old or about someone else.','Open the link and approve only what you confirmed.'],
+['LinkedIn','Only the title and snippet shown by the search engine are read. Profiles are never opened.','Open the profile yourself to confirm.'],
+['Dork run size','{{ max_queries }} queries per run.','Use Google queries with another place or role.'],
+['Auto search size','Up to 5,000 target leads and 500 queries per run.','Run again in the same lead list; known companies are skipped.'],
+['API search','Needs your own keys, and each lookup may cost credits. No websites are read.','Set the lookups per run.'],
+['Email verification','Many networks block port 25, so mailboxes cannot be checked for free.','Add a verification key or a Reacher server.'],
+['Missing fields','Fields stay empty when nobody publishes them.','Apollo or Google Places can fill some.'],
+['Closing the app','A running search does not resume.','Press Start again with the same lead list.'],
+['Law','Privacy and anti-spam rules apply to you (DPDP, GDPR, CAN-SPAM).','Include an opt-out and keep the do-not-contact list current.']
+].map(r=>'<tr>'+r.map((c,i)=>`<td style="white-space:normal;max-width:none">${i?c:'<b>'+c+'</b>'}</td>`).join('')+'</tr>').join('');
+
+/* ---------- keys ---------- */
+const keyInputs=[...document.querySelectorAll('[data-key]'),$('proxy')];
+keyInputs.forEach(i=>{i.value=localStorage.getItem(i.id)||'';i.addEventListener('input',()=>localStorage.setItem(i.id,i.value));i.addEventListener('change',()=>loadHealth())});
+const keys=()=>Object.fromEntries([...document.querySelectorAll('[data-key]')].map(i=>[i.dataset.key,i.value.trim()]));
+function forgetKeys(){keyInputs.forEach(i=>{i.value='';localStorage.removeItem(i.id)});toast('Keys removed from this browser.');loadHealth()}
+
+/* ---------- need ---------- */
+function filterQS(){return new URLSearchParams({need:$('f_need').value,kinds:'pi',prio:radio('prio'),source:$('f_source').value,period:$('f_period').value,from:$('f_from').value,to:$('f_to').value,q:$('f_q').value,minconf:$('minconf').value,confirmed:$('confirmed').checked?1:0,status_is:$('f_status').value,signals:$('f_signals').checked?1:''}).toString()}
+function needChanged(){localStorage.setItem('need',JSON.stringify({n:radio('need'),p:radio('prio'),kp:$('k_p').checked,ki:$('k_i').checked}))}
+(function(){try{const s=JSON.parse(localStorage.getItem('need')||'null');if(!s)return;
+ document.querySelector(`input[name=need][value=${s.n}]`).checked=true;document.querySelector(`input[name=prio][value=${s.p}]`).checked=true;
+ $('k_p').checked=s.kp;$('k_i').checked=s.ki}catch(e){}})();
+
+/* ---------- health ---------- */
+async function loadHealth(){const h=await api('/api/health');
+ const alt=['hunter','reacher','zerobounce','mv','proxy'].some(id=>$(id).value.trim());
+ const bad=h.items.filter(i=>i.ok===false&&!i.optional&&!(alt&&i.label.startsWith('Free email checking')));
+ $('healthChip').classList.toggle('hide',!bad.length);$('healthChip').textContent=`⚠ Setup (${bad.length})`;
+ $('health').innerHTML=bad.map(i=>`<div class="banner warn" style="margin-bottom:8px"><b>${esc(i.label)}</b>: ${esc(i.impact)}<br><small>Fix: ${esc(i.fix)}</small></div>`).join('')||'<p>Everything needed is ready.</p>';
+ if(h.items.some(i=>i.ok===null))setTimeout(loadHealth,2500)}
+
+/* ---------- profile ---------- */
+function copyText(t,msg){return navigator.clipboard.writeText(t).then(()=>toast(msg),()=>toast('Copy failed. Select the text and copy it.',true))}
+function copyPrompt(){if(navigator.clipboard)return copyText($('prompt').value,'Prompt copied.');$('prompt').select();document.execCommand('copy');toast('Prompt copied.')}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('ptext').value=r.result;sendProfile()};r.readAsText(f)};
+function showProfile(s){$('pmsg').innerHTML=`<div class="banner ok"><b>Loaded${s.product?': '+esc(s.product):''}</b><br>${s.roles} roles · ${s.cities} cities · ${s.queries} searches · ${s.lead_dorks?s.lead_dorks+' backup dork searches':'no backup dork searches from the AI, so simple ones will be made'}</div>`}
+async function sendProfile(){const d=await post('/api/profile',{text:$('ptext').value});
+ if(d.error){$('pmsg').innerHTML='<div class="banner err">'+esc(d.error)+'</div>';return false}
+ showProfile(d.summary);$('ptext').value='';formDefaults(true);return true}
+let hasProfile=false;
+async function searchLeads(){
+ if($('ptext').value.trim()){if(!await sendProfile())return;hasProfile=true}
+ if(!hasProfile)return toast("Paste the AI's answer first.",true);
+ openStart()}
+function findTab(t){$('f_setup').classList.toggle('hide',t!=='setup');$('f_run').classList.toggle('hide',t!=='run');
+ document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===t))}
+let at=0;
+const slides=[...document.querySelectorAll('.slide')];
+$('g_dots').innerHTML=slides.map((s,i)=>`<button aria-label="Go to step ${i+1}" onclick="slide(${i})"></button>`).join('');
+function slide(n){
+ if(n>=slides.length)return $('guideDlg').close();
+ at=Math.max(0,n);slides.forEach((s,i)=>s.classList.toggle('hide',i!==at));
+ [...$('g_dots').children].forEach((d,i)=>{d.classList.toggle('on',i===at);d.setAttribute('aria-current',i===at)});
+ $('g_back').disabled=!at;$('g_back').style.visibility=at?'':'hidden';$('g_next').textContent=at===slides.length-1?'Start ✓':'Next →'}
+function openGuide(){slide(0);$('guideDlg').showModal();$('g_next').focus()}
+$('guideDlg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&at<slides.length-1)slide(at+1);if(e.key==='ArrowLeft')slide(at-1)});
+$('example').value='What I sell: payroll software for factories, Rs 50 per employee per month.\nLeads I need: manufacturing companies.\nWhere: Surat and Ahmedabad.\nReach: HR head, factory owner.\nSize: 50 to 500 employees.\nAvoid: staffing agencies.';
+async function saveSupp(){const d=await post('/api/suppression',{values:$('supp').value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)});
+ if(d.error)return toast(d.error,true);$('supp').value=d.values.join('\n');toast(`Do-not-contact list saved (${d.values.length}).`);load()}
+
+/* ---------- projects ---------- */
+let projs=[],curP=+localStorage.getItem('curP')||null,curV=null;
+async function refreshProjects(){
+  const d=await api('/api/projects');projs=d.projects;
+  const p=projs.find(x=>x.id===curP)||projs[0];curP=p?p.id:null;curV=p&&p.versions.length?p.versions[0].id:null;
+  const opts=projs.map(x=>`<option value="${x.id}" ${x.id===curP?'selected':''}>${esc(x.name)}</option>`).join('');
+  $('project').innerHTML=opts||'<option value="">No leads yet</option>';
+  $('a_project').innerHTML=opts||'<option value="">My leads (new)</option>'}
+async function pickProject(id){curP=+id;localStorage.setItem('curP',id);await refreshProjects();load()}
+async function openStart(){await refreshProjects();
+  $('s_project').innerHTML='<option value="">+ New lead list</option>'+projs.map(x=>`<option value="${x.id}" ${x.id===curP?'selected':''}>${esc(x.name)}</option>`).join('');
+  $('nameBox').classList.toggle('hide',!!$('s_project').value);$('startDlg').showModal()}
+const getOpts=()=>Object.assign(keys(),{provider_cap:+$('pcap').value,target_leads:+$('target').value,mine_directories:$('mine').checked,discovery_engines:$('dengines').value,max_queries:+$('mq').value,results_per_query:+$('rpq').value,min_fit:+$('minfit').value,max_pages:+$('mp').value,workers:+$('workers').value,
+  delay:+$('delay').value,searx_url:$('searx').value,include_guessed:$('guessed').checked,enrich:$('enrich').checked,
+  verify:$('verify').checked,max_verify:+$('maxv').value,api_verify_cap:+$('apicap').value,socks_proxy:$('proxy').value.trim(),deep_email_search:$('deep').checked,email_engines:$('engines').value,ocr:$('ocr').checked,render:$('render').checked,
+  need:radio('need'),kinds:($('k_p').checked?'p':'')+($('k_i').checked?'i':'')||'pi',prio:radio('prio')});
+async function startNow(){
+  const pid=+$('s_project').value,name=$('nname').value.trim();
+  if(!pid&&!name)return toast('Name the new lead list.',true);
+  const d=await post('/api/start',Object.assign({opts:getOpts()},pid?{mode:'new_version',project_id:pid}:{mode:'new_project',new_name:name}));
+  if(d.error)return toast(d.error,true);
+  $('startDlg').close();toast('Search started.');findTab('run');await refreshProjects();
+  const p=projs.find(x=>x.versions.some(v=>v.id===d.version_id));if(p){curP=p.id;localStorage.setItem('curP',p.id)}}
+const stopJob=()=>post('/api/stop');
+async function openManage(){const d=await api('/api/suppression');$('supp').value=(d.values||[]).join('\n');$('manageDlg').showModal()}
+async function useProfile(){if(!curV)return toast('No leads yet.',true);const d=await post('/api/version/'+curV+'/use-profile');if(d.error)return toast(d.error,true);showProfile(d.summary);$('manageDlg').close();view('find')}
+async function delProject(){const p=projs.find(x=>x.id===curP);if(!p)return;$('manageDlg').close();
+  if(!await ask(`Delete the lead list "${p.name}" with all its leads? This cannot be undone.`))return;
+  const d=await api('/api/projects/'+p.id,{method:'DELETE'});if(d.error)return toast(d.error,true);curP=null;await refreshProjects();load()}
+
+/* ---------- results ---------- */
+let cur='all',loadSeq=0,wasRunning=false;
+const F=k=>l=>`<span title="${esc(l[k])}">${esc(l[k])}</span>`;
+const tier=t=>t?`<span class="tag t${esc(t)}">${esc(t)}</span>`:'';
+const site=d=>d?link('https://'+d,esc(d)):'';
+const SOURCE={auto:'Auto',api:'API',dork:'Dork'};
+const FOUND=[['Found by',l=>`<span class="tag">${SOURCE[l.source]||'Auto'}</span>`],['Found on',l=>esc((l.found_at||'').slice(0,16))]];
+const PERSON=[['Name',F('name')],['Role',F('role')],['Company',F('company')]];
+const CONTACT=[['Email',F('email')],['Email status',F('email_status')],['Phone',l=>esc(l.direct_phone||l.phone)],['Confidence',F('confidence')]];
+const MORE=[['City',F('city')],['Country',F('country')],['Seniority',F('seniority')],['Department',F('department')],['LinkedIn',l=>link(l.linkedin,'person')||link(l.company_linkedin,'company')],['Source page',l=>link(l.source_url,'open')]];
+const edit=k=>l=>`<input type="text" value="${esc(l[k])}" aria-label="${k}" onchange="saveField(${+l.id},'${k}',this.value)">`;
+const STATUS={new:'New',contacted:'Contacted',replied:'Replied',won:'Won',lost:'Lost'};
+const statusPick=(v,attr)=>`<select aria-label="Status" style="min-height:32px;width:auto;border-width:2px;padding:2px" ${attr}>${Object.entries(STATUS).map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${n}</option>`).join('')}</select>`;
+const WHY=['',(l,i)=>`<button onclick="openCard(${i})">Why</button>`];
+const SIGNALS=['Signals',l=>(l.signals||[]).map(s=>`<span class="tag vrisky" title="${esc(s.text)}">${esc(s.type)}</span>`).join(' ')];
+const TRACK=['Status',(l,i)=>statusPick(l.lead_status,`onchange="setStatus(${i},this.value)"`)];
+const COLS={
+ due:[WHY,['Due',l=>esc(l.follow_up)],TRACK,...PERSON,...CONTACT,['Note',F('note')]],
+ all:[WHY,TRACK,SIGNALS,...PERSON,...CONTACT,...FOUND,['Company inbox',F('inbox')],['Tier',l=>tier(l.tier)],...MORE],
+ review:[['Your check',l=>`${l.status!=='approved'?`<button class="primary" onclick="mark(${+l.id},'approved')">Approve</button> `:''}${l.status!=='rejected'?`<button onclick="mark(${+l.id},'rejected')">Reject</button>`:''}`],
+  ['Link',l=>link(l.url,'open')],['Name',edit('name')],['Role',edit('role')],['Company',edit('company')],['Email',edit('email')],
+  ['Email check',l=>l.email?(l.email_check?`<span class="tag">${esc(l.email_check)}</span>`:`<button onclick="checkEmail(${+l.id})">Check</button>`):''],
+  ['Phone',edit('phone')],['Found on',l=>esc((l.found_at||'').slice(0,16))],['Snippet',F('snippet')]],
+ companies:[WHY,['Company',F('name')],SIGNALS,['Website',c=>site(c.domain)],...FOUND,['Emails',F('all_emails')],['Phones',l=>esc(l.all_phones||l.phone)],['City',F('city')],['State',F('state')],['Country',F('country')],['Address',F('address')],['Industry',F('industry')],['Employees',F('employees')],['Founded',F('founded')],['LinkedIn',c=>link(c.company_linkedin,'open')],['WhatsApp',c=>link(c.whatsapp,'chat')],['Technology',F('technology')],['Mail provider',F('mail_provider')],['Registration',F('registration')]],
+ people:[WHY,SIGNALS,['Tier',l=>tier(l.tier)],...PERSON,['Best route',F('route')],...CONTACT,...FOUND,...MORE,['Flags',F('flags')],['',l=>`<button onclick="delPerson(${+l.id})" aria-label="Delete">✕</button>`]],
+ guess:[['Check',l=>`<span class="tag ${({valid:'vvalid',risky:'vrisky',invalid:'vinvalid'})[l.verify]||'vother'}">${esc(l.verify_label)}</span>`],['Email',F('email')],...PERSON,...FOUND,['Where it came from',F('how')],['Detail',F('verify_detail')]],
+ rej:[['Company',F('name')],['Website',c=>site(c.domain)],...FOUND,['Reason',c=>esc(c.reasons||c.status)]]};
+function fill(prefix,rows,cols,emptyHtml){
+  $(prefix+'empty').classList.toggle('hide',!!rows.length);$(prefix+'empty').innerHTML=emptyHtml;$(prefix+'tw').classList.toggle('hide',!rows.length);
+  $(prefix+'head').innerHTML='<tr>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>';
+  if(!prefix)shown=rows;
+  $(prefix+'rows').innerHTML=rows.map((r,i)=>'<tr>'+cols.map(c=>`<td>${c[1](r,i)}</td>`).join('')+'</tr>').join('')}
+const none=m=>`<div><b>Nothing here yet</b>${m}</div>`;
+let shown=[],card=null,cardRow=null;
+function tab(t){cur=t;for(const k of['all','due','review','companies','people','guess','rej'])$('tab_'+k).classList.toggle('on',k===t);load()}
+async function load(){
+  const seq=++loadSeq,t=$('tier').value,q=`v=${curV}&only=0&${filterQS()}`;
+  $('tier').classList.toggle('hide',cur!=='people');$('reviewTools').classList.toggle('hide',cur!=='review');
+  $('dates').classList.toggle('hide',$('f_period').value!=='custom');
+  $('dl').href=curV?`/export.xlsx?${q}&tier=${t}`:'#';$('dlcsv').href=curV?`/export.csv?${q}`:'#';
+  let rows=[],note='';
+  if(cur==='review'){const st=$('r_status').value,d=await api(`/api/dork/leads?project=${curP||0}&status=${st}&${filterQS()}`);
+    if(seq!==loadSeq)return;
+    $('reviewN').textContent=d.counts.pending?`(${d.counts.pending})`:'';
+    $('tabNote').innerHTML=`<b>${d.leads.length}</b> dork finds. Unchecked: open each link, confirm, then approve.`;
+    if(document.activeElement&&document.activeElement.matches('#rows input,#rows select'))return; /* do not overwrite a field being edited */
+    return fill('',d.leads,COLS.review,none('Dork finds appear when auto search switches over, or when you paste Google results.'))}
+  if(!curV){$('tabNote').textContent='';return fill('',[],COLS[cur],none('Run Auto search or API search to fill this page.'))}
+  if(document.activeElement&&document.activeElement.matches('#rows input,#rows select'))return; /* do not overwrite a field being edited */
+  const due=await api(`/api/follow-ups?v=${curV}`);$('dueN').textContent=due.leads.length?`(${due.leads.length})`:'';
+  if(cur==='due'){rows=due.leads;note=`<b>${rows.length}</b> follow-ups due today or earlier`}
+  else if(cur==='all'){const d=await api(`/api/lead_list?${q}`),s=d.summary;rows=d.leads;note=`<b>${rows.length}</b> leads · ${s.verified} with email you can use · ${s.route} inbox/phone · ${s.guess} unconfirmed`}
+  else if(cur==='companies'){const d=await api(`/api/companies?${q}&status=qualified`);rows=d.companies;note=`<b>${rows.length}</b> companies`}
+  else if(cur==='people'){const d=await api(`/api/leads?${q}&tier=${t}`);rows=d.leads;note=`<b>${rows.length}</b> decision makers`}
+  else if(cur==='guess'){const d=await api(`/api/guessed?${q}`),s=d.summary;rows=d.guessed;note=`${s.total} addresses · ${s.valid} verified · ${s.invalid} invalid`}
+  else{const all=await Promise.all(['rejected','no_contact','no_match'].map(x=>api(`/api/companies?${q}&status=${x}`)));rows=all.flatMap(a=>a.companies);note=`<b>${rows.length}</b> skipped companies`}
+  if(seq!==loadSeq)return;$('tabNote').innerHTML=note;fill('',rows,COLS[cur],none('Nothing matches these filters.'))}
+async function delPerson(id){if(!await ask('Delete this person?'))return;await api('/api/leads/'+id,{method:'DELETE'});load()}
+async function verifyNow(){if(!curV)return toast('No leads yet.',true);const d=await post('/api/verify',{v:curV,opts:getOpts()});toast(d.error||'Verification started.',!!d.error)}
+
+/* ---------- lead status and "why this lead" ---------- */
+async function track(key,changes){const d=await post('/api/track',Object.assign({project_id:curP,key},changes));if(d.error)toast(d.error,true);return !d.error}
+async function setStatus(i,v){const l=shown[i];document.activeElement.blur();if(await track(l.lead_key,{status:v})){toast('Status saved.');load()}}
+async function openCard(i){cardRow=shown[i];await showCard(cardRow.domain,cardRow.company!==undefined?cardRow.name:'');$('cardDlg').showModal()}
+async function showCard(domain,name){
+  const c=await api(`/api/card?${new URLSearchParams({v:curV,domain:domain||'',name:name||''})}`);
+  if(c.error)return toast(c.error,true);card=c;const p=c.person;
+  $('cardTitle').textContent=c.company;
+  const way=x=>x.how==='LinkedIn'?link(x.value,'open profile'):esc(x.value);
+  $('cardBody').innerHTML=`
+  <h2>Why now</h2>${c.signals.length?c.signals.map(s=>`<div class="banner" style="margin-bottom:6px"><span class="tag vrisky">${esc(s.type)}</span> ${esc(s.text)}<br><small>${s.date?'Dated '+esc(s.date):'No date on page, seen '+esc(s.seen)} · ${link(s.url,'see proof')}</small></div>`).join(''):'<p>No buying signal found.</p>'}
+  ${c.domain?'<div class="bar" style="margin-bottom:14px"><button onclick="recheck()">Check website for signals</button></div>':''}
+  <h2>Why this company</h2><p>${c.fit?`<b>Fit ${esc(c.fit)}/100.</b> `:''}${c.why.length?esc(c.why.join('; ')):'No fit notes (found by API or dork search).'}</p>
+  <p><small>${esc([c.industry,c.city,c.employees&&c.employees+' employees'].filter(Boolean).join(' · '))}</small></p>
+  <h2 style="margin-top:14px">Who and how</h2>${p?`<div class="banner ok"><b>${esc(p.name)}</b> ${esc(p.role)}<br>${esc(p.how)}: <b>${way(p)}</b>${p.warning?` <small>(${esc(p.warning)})</small>`:''}</div>`:'<p>No person found yet.</p>'}
+  ${c.others.length?'<p style="margin-top:8px"><small>Also: '+c.others.map(o=>`<a href="#results" onclick="showCard(card.domain,${esc(JSON.stringify(o.name))});return false">${esc(o.name)}</a> (${esc(o.role)})`).join(', ')+'</small></p>':''}
+  ${p?`<h2 style="margin-top:14px">Status and follow-up</h2><div class="filters"><div><label class="t">Status</label>${statusPick(p.status,'id="c_status"')}</div>
+  <div><label class="t" for="c_date">Follow up on</label><input type="date" id="c_date" value="${esc(p.follow_up)}"></div></div>
+  <label class="t" for="c_note">Note</label><textarea id="c_note" rows="3">${esc(p.note)}</textarea><div class="bar" style="margin-top:10px"><button class="primary" onclick="saveCard()">Save</button></div>`:''}`}
+async function saveCard(){if(await track(card.person.key,{status:$('c_status').value,follow_up:$('c_date').value,note:$('c_note').value})){toast('Saved.');$('cardDlg').close();load()}}
+async function recheck(){toast('Reading the website…');const d=await post('/api/signals',{v:curV,domain:card.domain});if(d.error)return toast(d.error,true);
+  toast(d.signals.length?`${d.signals.length} signal(s) found.`:'No signal found.');await showCard(card.domain,card.person?card.person.name:'');load()}
+
+/* ---------- dork review ---------- */
+const dorkForm=()=>({industry:$('d_ind').value,location:$('d_loc').value,roles:$('d_roles').value,kinds:['people','emails','contact','team','files']});
+async function formDefaults(replace){const d=await api('/api/dork/defaults');if(d.error)return;
+  for(const [id,v] of [['d_ind',d.industry],['d_loc',d.location],['d_roles',d.roles],['a_ind',d.industry],['a_loc',d.location]])if(replace||!$(id).value)$(id).value=v||''}
+async function showQueries(){$('queryDlg').showModal();const d=await api('/api/dork/from-profile');if(d.queries&&d.queries.length)listQueries(d.queries)}
+function listQueries(q){$('queryList').innerHTML=q.map(x=>`<div class="banner" style="margin-bottom:6px"><b>${link(x.google_url,'Open in Google ↗')}</b> · ${esc(x.label)}<br><small>${esc(x.query)}</small></div>`).join('')}
+async function buildDorks(){const d=await post('/api/dork/build',dorkForm());if(d.error)return toast(d.error,true);
+  listQueries(d.queries)}
+async function saveField(id,k,v){await post('/api/dork/leads/'+id,{[k]:v})}
+async function mark(id,status){await post('/api/dork/leads/'+id,{status});load()}
+async function checkEmail(id){toast('Checking…');const d=await post(`/api/dork/leads/${id}/check`,{opts:getOpts()});toast(d.error||`${d.status}. ${d.detail}`,!!d.error);load()}
+async function clearDork(){const st=$('r_status').value;if(st==='approved')return toast('Approved leads are kept. Reject one first to remove it.',true);
+  if(!await ask(`Remove all ${st==='pending'?'unreviewed':'rejected'} finds in this lead list? This cannot be undone.`))return;await post('/api/dork/clear',{status:st,project_id:curP});load()}
+async function sendPaste(){const d=await post('/api/dork/paste',{text:$('paste').value,project_id:curP});if(d.error)return toast(d.error,true);
+  toast(`${d.found} found, ${d.added} new to review.`,!d.found);if(d.found){$('paste').value='';$('pasteDlg').close();await refreshProjects();tab('review')}}
+
+/* ---------- API search ---------- */
+let atab='people';
+function apiTab(t){atab=t;document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===t));loadApi()}
+async function loadApi(){
+  const empty=none('Enter your keys, say what to look for, then search.');
+  if(!curV)return fill('a_',[],COLS.all,empty);
+  const q=`v=${curV}&only=0&source=api`;
+  if(atab==='people'){const d=await api(`/api/lead_list?${q}`);fill('a_',d.leads,[...PERSON,...CONTACT,['Found on',l=>esc((l.found_at||'').slice(0,16))],...MORE],empty)}
+  else{const d=await api(`/api/companies?${q}&status=qualified`);fill('a_',d.companies,COLS.companies,empty)}}
+async function apiSearch(){
+  const d=await post('/api/api-search',{opts:getOpts(),industry:$('a_ind').value,location:$('a_loc').value,domains:$('a_dom').value,project_id:+$('a_project').value||curP});
+  if(d.error)return toast(d.error,true);toast('API search started.');await refreshProjects();
+  const p=projs.find(x=>x.versions.some(v=>v.id===d.version_id));if(p){curP=p.id;localStorage.setItem('curP',p.id);await refreshProjects()}loadApi()}
+
+/* ---------- automatic switch notice ---------- */
+let noticeSeen=+localStorage.getItem('noticeSeen')||0,noticeState='';
+function showNotice(n){
+  if(!n||n.id===noticeSeen)return $('notice').classList.add('hide');
+  const text=`<b>Switched to dork search</b> because ${esc(n.reason)}. `+(n.running?'Searching now…':n.found?`${n.found} finds wait for your check.`:'Dork search found nothing either. The search engines may be blocking: open Results > Needs review > Google queries and paste the results.');
+  if(text!==noticeState){noticeState=text;$('noticeText').innerHTML=text;toast(n.running?'Auto search switched to dork search.':'Dork search finished.')}
+  $('notice').classList.remove('hide')}
+let lastNotice=0;
+function dismissNotice(){noticeSeen=lastNotice;localStorage.setItem('noticeSeen',noticeSeen);$('notice').classList.add('hide')}
+async function openReview(){view('results');await refreshProjects();$('r_status').value='pending';tab('review')}
+
+/* ---------- contact ---------- */
+async function sendContact(e){e.preventDefault();$('c_send').disabled=true;
+  const d=await post('/api/contact',{name:$('c_name').value,email:$('c_email').value,kind:$('c_kind').value,message:$('c_msg').value});
+  $('c_send').disabled=false;if(d.error)return toast(d.error,true);$('c_msg').value='';toast('Message sent.')}
+async function setReports(on){const d=await post('/api/reporting',{on});toast(d.on?'Error reports are on.':'Error reports are off.')}
+
+/* ---------- live status ---------- */
+function badge(id,n){$(id).textContent=n;$(id).classList.toggle('hide',!n)}
+async function poll(){const s=await api('/api/status');for(const k in s.stats){const e=$('s_'+k);if(e)e.textContent=s.stats[k]}
+ const tg=+$('target').value,n=s.stats.leads||0;$('bar').style.width=tg?Math.min(100,100*n/tg)+'%':'0';
+ if(s.vid)$('runLabel').innerHTML=`<small>${s.running?'Running':'Finished'} · ${n}${tg?' / '+tg:''} leads</small>`;
+ badge('pendingCount',s.review);
+ if(s.notice){lastNotice=s.notice.id}showNotice(s.notice);
+ $('problemChip').classList.toggle('hide',!s.error_count);$('problemChip').textContent=`${s.error_count} problem(s)`;
+ const L=$('log'),end=L.scrollTop+L.clientHeight>=L.scrollHeight-20;if(s.logs&&s.logs.length){L.textContent=s.logs.join('\n');if($('v_api').classList.contains('on'))$('a_status').innerHTML=`<small>${esc(s.logs[s.logs.length-1])}</small>`}if(end)L.scrollTop=L.scrollHeight;
+ const changed=s.running||wasRunning;wasRunning=s.running;
+ if(changed&&$('v_results').classList.contains('on'))load();
+ if(changed&&$('v_api').classList.contains('on'))refreshProjects().then(loadApi);
+ }
+
+api('/api/profile').then(d=>{if(d.summary){hasProfile=true;showProfile(d.summary)}});
+api('/api/prompt').then(d=>$('prompt').value=d.prompt||'');
+if(!localStorage.getItem('seenSlides')){localStorage.setItem('seenSlides','1');openGuide()}
+formDefaults();loadHealth();view(location.hash.slice(1)||'find');setInterval(poll,2000);
+</script></body></html>
