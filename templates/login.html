@@ -35,6 +35,14 @@ small a{color:#000}
 </main>
 <script>
 const $=id=>document.getElementById(id);
+// Arriving from Supabase's email link: say what happened, and remove the login tokens from the address bar.
+const link=new URLSearchParams(location.hash.slice(1));
+if(link.has('access_token')||link.has('error')){
+  history.replaceState(null,'',location.pathname);
+  $('msg').textContent=link.has('error')
+    ?'That email link did not work (it may have expired or been used). Try signing in, or create the account again.'
+    :'Email confirmed. Please sign in.';
+}
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const action=(e.submitter&&e.submitter.value)||'login';
