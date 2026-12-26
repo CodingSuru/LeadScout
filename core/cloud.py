@@ -76,22 +76,23 @@ def _call(method, path, token=None, **kw):
     return r.json() if r.content else None
 
 
-def sign_up(email, password):
-    """Returns a session, or None when Supabase wants the address confirmed by email first."""
-    taken = "This email already has an account. Sign in instead."
+def sign_up(email, password, details):
+    """Create the account after the emailed code was entered, and return a signed-in session."""
     try:
-        d = _call("POST", "/auth/v1/signup", json={"email": email, "password": password}) or {}
+        d = _call("POST", "/auth/v1/signup", json={"email": email, "password": password, "data": details}) or {}
     except CloudError as e:
-        if "already registered" in str(e).lower():
-            raise CloudError(taken)
-        raise
+        if "already registered" not in str(e).lower():
+            raise
+        d = {}
     if d.get("access_token"):
         return d
-    # With "Confirm email" on, Supabase answers a taken address with a look-alike user that has no identities and
-    # sends no mail.
-    if (d.get("user") or d).get("identities") == []:
-        raise CloudError(taken)
-    return None
+    try:  # the address already had an account: the same password simply signs in
+        return sign_in(email, password)
+    except CloudError as e:
+        if "not confirmed" in str(e).lower():
+            raise CloudError("The owner must turn off 'Confirm email' in Supabase (Authentication > Sign In / Providers).")
+        raise CloudError("The account could not be created with this password. If you signed up before, "
+                         "go to Sign in and use that password.")
 
 
 def sign_in(email, password):
@@ -122,6 +123,14 @@ class Workspace:
             if time.time() > self.expires - 60:
                 self.use_tokens(_call("POST", "/auth/v1/token?grant_type=refresh_token", json={"refresh_token": self.refresh}))
         return _call(method, "/rest/v1/leadscout_rows" + query, token=self.access, **kw)
+
+    def save_details(self, details):
+        """What the person told us on the sign-up form, readable in the Supabase Table Editor (tbl = account)."""
+        try:
+            self._rest("POST", "?on_conflict=user_id,tbl,pk", headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                       json=[{"user_id": self.uid, "tbl": "account", "pk": "details", "data": dict(details, email=self.email)}])
+        except CloudError as e:
+            errors.record("saving the account details", e)
 
     def record_login(self):
         try:

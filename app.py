@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 from flask import Flask, g, jsonify, redirect, render_template, request, send_file, session
 from werkzeug.exceptions import HTTPException
 
-from core import cloud, about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
+from core import cloud, signup, about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PROFILE_PATH = os.path.join(BASE, "profile.json")
@@ -173,29 +173,8 @@ def login_page():
     return render_template("login.html", about=about)
 
 
-@app.post("/api/auth/<action>")
-def auth(action):
-    if not cloud.ENABLED or action not in ("login", "signup", "logout"):
-        return jsonify(error="Not found."), 404
-    if action == "logout":
-        space = cloud.find(session.get("uid"))
-        if space:
-            space.push()
-        session.clear()
-        return jsonify(ok=True)
-    b = body()
-    email, password = str(b.get("email") or "").strip()[:200], str(b.get("password") or "")[:200]
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(password) < 8:
-        return jsonify(error="Enter a valid email and a password of at least 8 characters."), 400
-    if not cloud.allowed(email):
-        return jsonify(error="This email is not on the access list. Ask the owner to add it."), 403
-    try:
-        s = cloud.sign_up(email, password) if action == "signup" else cloud.sign_in(email, password)
-        if not s:
-            return jsonify(message="Check your email to confirm the account, then sign in.")
-        space = cloud.open_workspace(s)
-    except cloud.CloudError as e:
-        return jsonify(error=str(e)), 400
+def _sign_in_to(space):
+    """Remember the signed-in user in this browser and load their search plan."""
     tokens = cloud.activate(space)
     try:
         if not state["job"].running:
@@ -206,6 +185,47 @@ def auth(action):
     session.clear()
     session["uid"] = space.uid
     return jsonify(ok=True)
+
+
+def _site():
+    local = request.host.startswith(("127.0.0.1", "localhost"))
+    return ("http://" if local else "https://") + request.host
+
+
+@app.post("/api/auth/<action>")
+def auth(action):
+    if not cloud.ENABLED or action not in ("login", "signup", "verify", "resend", "logout"):
+        return jsonify(error="Not found."), 404
+    if action == "logout":
+        space = cloud.find(session.get("uid"))
+        if space:
+            space.push()
+        session.clear()
+        return jsonify(ok=True)
+    b = body()
+    email, password = str(b.get("email") or "").strip().lower()[:200], str(b.get("password") or "")[:200]
+    pid = str(b.get("id") or "")[:60]
+    try:
+        if action == "resend":
+            signup.resend(pid, _site())
+            return jsonify(message="A new code is on its way.")
+        if action == "verify":
+            email, password, details = signup.check(pid, b.get("code") or "")
+            space = cloud.open_workspace(cloud.sign_up(email, password, details))
+            space.save_details(details)
+            return _sign_in_to(space)
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(password) < 8:
+            return jsonify(error="Enter a valid email and a password of at least 8 characters."), 400
+        if not cloud.allowed(email):
+            return jsonify(error="This email is not on the access list. Ask the owner to add it."), 403
+        if action == "signup":
+            details = {k: " ".join(str(b.get(k) or "").split())[:n] for k, n in (("name", 80), ("profession", 80), ("purpose", 500))}
+            if not all(details.values()):
+                return jsonify(error="Fill in your name, profession and purpose."), 400
+            return jsonify(verify=True, id=signup.start(email, password, details, _site()))
+        return _sign_in_to(cloud.open_workspace(cloud.sign_in(email, password)))
+    except (cloud.CloudError, signup.SignupError) as e:
+        return jsonify(error=str(e)), 400
 
 
 # ---------------- errors: always a clear JSON answer, never a raw crash page ----------------

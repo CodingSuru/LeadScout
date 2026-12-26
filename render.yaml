@@ -19,3 +19,7 @@ services:
         generateValue: true
       - key: LEADSCOUT_ALLOWED_EMAILS  # who may sign in, e.g. you@x.com,@company.com (empty = anyone)
         sync: false
+      - key: MAIL_WEBHOOK_URL          # web app address of mail/gmail-sender.gs
+        sync: false
+      - key: MAIL_WEBHOOK_SECRET       # same value as the script's SECRET property
+        sync: false

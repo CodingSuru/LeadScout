@@ -8,10 +8,11 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:#F5F5DC;color:#000;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
-main{width:100%;max-width:400px;background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:26px}
+main{width:100%;max-width:420px;background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:26px}
 h1{font:700 34px/1 "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;margin:14px 0 4px}
 label{display:block;font-weight:700;margin:14px 0 4px}
-input{width:100%;padding:11px;font:inherit;border:3px solid #000;border-radius:6px}
+[hidden]{display:none}
+input,textarea{width:100%;padding:11px;font:inherit;border:3px solid #000;border-radius:6px}
 button{width:100%;margin-top:16px;padding:12px;font:700 17px "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;background:#00C2CB;border:3px solid #000;border-radius:6px;box-shadow:4px 4px 0 #000;cursor:pointer}
 button.alt{background:#fff}
 button:disabled{opacity:.55}
@@ -24,37 +25,60 @@ small a{color:#000}
   <img src="/static/logo.svg" width="64" alt="LeadScout logo">
   <h1>LeadScout</h1>
   <div>AI lead gen 2.0. Sign in to see your leads.</div>
-  <form id="f">
+  <form id="signin">
     <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
-    <label for="password">Password (8 characters or more)</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
-    <button id="login" value="login">Sign in</button>
-    <button id="signup" value="signup" class="alt">Create account</button>
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+    <button>Sign in</button>
+    <button type="button" class="alt" data-go="create">Create account</button>
+  </form>
+  <form id="create" hidden>
+    <label for="name">Full name</label><input id="name" autocomplete="name" maxlength="80" required>
+    <label for="cemail">Email</label><input id="cemail" type="email" autocomplete="email" required>
+    <label for="cpassword">Password (8 characters or more)</label><input id="cpassword" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="profession">Profession</label><input id="profession" maxlength="80" placeholder="Sales manager, founder, recruiter..." required>
+    <label for="purpose">What will you use LeadScout for?</label><textarea id="purpose" rows="3" maxlength="500" required></textarea>
+    <button>Create account</button>
+    <button type="button" class="alt" data-go="signin">Back to sign in</button>
+  </form>
+  <form id="verify" hidden>
+    <p id="sentto">Enter the 6 digit code we emailed you.</p>
+    <label for="code">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+    <button>Confirm</button>
+    <button type="button" class="alt" id="resend">Send the code again</button>
+    <button type="button" class="alt" data-go="create">Change my details</button>
   </form>
   <p id="msg" role="status"></p>
-  <small>Your account and leads are stored in Supabase. By <a href="{{ about.URL }}" target="_blank" rel="noopener author">{{ about.AUTHOR }}</a>.</small>
+  <small>Your account details and leads are stored in Supabase. By <a href="{{ about.URL }}" target="_blank" rel="noopener author">{{ about.AUTHOR }}</a>.</small>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-// Arriving from Supabase's email link: say what happened, and remove the login tokens from the address bar.
-const link=new URLSearchParams(location.hash.slice(1));
-if(link.has('access_token')||link.has('error')){
-  history.replaceState(null,'',location.pathname);
-  $('msg').textContent=link.has('error')
-    ?'That email link did not work (it may have expired or been used). Try signing in, or create the account again.'
-    :'Email confirmed. Please sign in.';
-}
-$('f').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const action=(e.submitter&&e.submitter.value)||'login';
-  $('msg').textContent='Please wait...';$('login').disabled=$('signup').disabled=true;
+let pending='';
+function show(id){for(const f of ['signin','create','verify'])$(f).hidden=f!==id;$('msg').textContent=''}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+async function call(action,data){
+  $('msg').textContent='Please wait...';
+  const buttons=document.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
   try{
-    const r=await fetch('/api/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});
+    const r=await fetch('/api/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     const d=await r.json();
-    if(d.ok){location.href='/';return}
-    $('msg').textContent=d.error||d.message||'Something went wrong.';
-  }catch(err){$('msg').textContent='Cannot reach the server.'}
-  $('login').disabled=$('signup').disabled=false;
-});
+    if(d.ok){location.href='/';return d}
+    $('msg').textContent=d.error||d.message||'';
+    return d;
+  }catch(err){$('msg').textContent='Cannot reach the server.';return {}}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('signin').onsubmit=e=>{e.preventDefault();call('login',{email:$('email').value,password:$('password').value})};
+$('create').onsubmit=async e=>{
+  e.preventDefault();
+  const email=$('cemail').value;
+  const d=await call('signup',{name:$('name').value,email,password:$('cpassword').value,profession:$('profession').value,purpose:$('purpose').value});
+  if(d&&d.verify){pending=d.id;show('verify');$('code').value='';$('sentto').textContent='We emailed a 6 digit code to '+email+'. Check spam too.';$('code').focus()}
+};
+$('verify').onsubmit=e=>{e.preventDefault();call('verify',{id:pending,code:$('code').value})};
+$('resend').onclick=()=>call('resend',{id:pending});
+// The link in the email carries the sign-up id and code; the person still presses Confirm.
+const link=location.hash.match(/^#verify=([\w-]+)\.(\d{6})$/);
+if(link){pending=link[1];history.replaceState(null,'',location.pathname);show('verify');$('code').value=link[2];$('sentto').textContent='Press Confirm to finish creating your account.'}
 </script>
 </body>
 </html>
