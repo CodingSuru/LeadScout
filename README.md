@@ -61,7 +61,6 @@ All companies, people and numbers shown are **made-up sample data**.
 - [Working your leads](#working-your-leads)
 - [Settings](#settings)
 - [Your own API keys](#your-own-api-keys)
-- [Online, with sign-in](#online-with-sign-in)
 - [Troubleshooting](#troubleshooting)
 - [Privacy, safety and the law](#privacy-safety-and-the-law)
 - [For developers](#for-developers)
@@ -97,6 +96,8 @@ You need [Python](https://www.python.org/downloads/) **3.10 or newer** and an in
 
 The first start installs the packages, which takes a few minutes. LeadScout then opens in your browser at
 `http://127.0.0.1:5000`. Keep the black window open while you use it, and close it to stop.
+
+**No account or sign-in is needed** when you run it on your own computer.
 
 ### macOS and Linux
 These steps are not tested yet.
@@ -220,13 +221,6 @@ Each has a per-run call limit, and calls can cost credits, so start small. A rej
 provider off for the run. These integrations follow the providers' documentation and have been tested with simulated
 answers only, so try a small search first with each real key.
 
-## Online, with sign-in
-LeadScout can also run on a server for a small team. People sign in, and each person's lists and leads are saved in
-your own [Supabase](https://supabase.com) project, where database rules stop them seeing each other's data.
-
-Follow **[DEPLOY.md](DEPLOY.md)** (Supabase and Render). This mode is new and has been tested against a simulated
-Supabase. Hosting it for other people needs the author's permission; see [Licence](#licence).
-
 ## Troubleshooting
 
 | Problem | What to do |
@@ -252,16 +246,12 @@ Supabase. Hosting it for other people needs the author's permission; see [Licenc
 
 ```
 app.py            web server and routes
-core/             search, scoring, people, verification, signals, export, sign-in
+core/             search, scoring, people, verification, signals, export
 templates/        the screens
 static/           logo and guide pictures
 external/         vendored email verifier (MIT)
-supabase/         database script for online mode
-tests/            automated tests
 videos/, docs/    videos and pictures for this page
 ```
-
-Run the tests with `pip install pytest` and then `python -m pytest tests`.
 
 **Built with:** Flask, requests, BeautifulSoup, libphonenumber, tldextract, dnspython, ddgs, wordfreq, openpyxl,
 [koprjaa/email-verifier](external/email_verifier), and optionally SearxNG, Reacher, Playwright and RapidOCR.
