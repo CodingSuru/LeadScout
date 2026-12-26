@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{ about.AUTHOR }}">
+<title>Sign in - LeadScout</title>
+<link rel="icon" href="/static/logo.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:#F5F5DC;color:#000;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{width:100%;max-width:420px;background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:26px}
+h1{font:700 34px/1 "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;margin:14px 0 4px}
+label{display:block;font-weight:700;margin:14px 0 4px}
+input{width:100%;padding:11px;font:inherit;border:3px solid #000;border-radius:6px}
+button,.btn{display:block;width:100%;margin-top:16px;padding:12px;text-align:center;text-decoration:none;color:#000;font:700 17px "Bahnschrift","Arial Narrow",sans-serif;text-transform:uppercase;background:#00C2CB;border:3px solid #000;border-radius:6px;box-shadow:4px 4px 0 #000;cursor:pointer}
+.btn{background:#fff}
+button:disabled{opacity:.55}
+#msg{min-height:1.4em;margin:14px 0 0;font-weight:700}
+small a{color:#000}
+</style>
+</head>
+<body>
+<main>
+  <img src="/static/logo.svg" width="64" alt="LeadScout logo">
+  <h1>LeadScout</h1>
+  <div>Sign in once on this computer.</div>
+  <form id="f">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+    <button id="go">Sign in</button>
+    <a class="btn" href="{{ site }}/login" target="_blank" rel="noopener">Create account on the website</a>
+  </form>
+  <p id="msg" role="status"></p>
+  <small>Your email and password are sent to {{ site }} to check your account. Your leads stay on this computer. By <a href="{{ about.URL }}" target="_blank" rel="noopener author">{{ about.AUTHOR }}</a>.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  $('msg').textContent='Checking... this can take a minute the first time.';$('go').disabled=true;
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});
+    const d=await r.json();
+    if(d.ok){location.href='/';return}
+    $('msg').textContent=d.error||'Sign-in failed.';
+  }catch(err){$('msg').textContent='LeadScout is not running. Start it again.'}
+  $('go').disabled=false;
+};
+</script>
+</body>
+</html>

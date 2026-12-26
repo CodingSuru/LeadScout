@@ -97,7 +97,10 @@ You need [Python](https://www.python.org/downloads/) **3.10 or newer** and an in
 The first start installs the packages, which takes a few minutes. LeadScout then opens in your browser at
 `http://127.0.0.1:5000`. Keep the black window open while you use it, and close it to stop.
 
-**No account or sign-in is needed** when you run it on your own computer.
+**Sign in once.** The first time, LeadScout asks for your account. Create one on the
+[LeadScout website](https://leadscout-mt3x.onrender.com), then sign in with the same email and password. Your computer
+remembers you until you press **Sign out**. The website only checks your account; your leads stay on your computer.
+The free website sleeps when idle, so the first check can take a minute.
 
 ### macOS and Linux
 These steps are not tested yet.
@@ -235,6 +238,7 @@ answers only, so try a small search first with each real key.
 
 ## Privacy, safety and the law
 - On your computer, your data stays in `leads.db`, and the app answers only your own browser.
+- Signing in sends your email and password to the LeadScout website, which keeps your account details and sign-in times.
 - The crawler obeys robots.txt and will not request addresses inside your own network.
 - The **Contact** page sends your message to the author through [FormSubmit](https://formsubmit.co).
 - When the app hits an error it sends the author a short report (error type, place in the code, system version) with

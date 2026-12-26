@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 from flask import Flask, g, jsonify, redirect, render_template, request, send_file, session
 from werkzeug.exceptions import HTTPException
 
-from core import cloud, signup, about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
+from core import cloud, localauth, signup, about, api_search, card, report, signals, tracking, db, dork, errors, export, health, need, options, pipeline, present, profile as prof, providers as prv, verify
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PROFILE_PATH = os.path.join(BASE, "profile.json")
@@ -134,7 +134,13 @@ OPEN_PATHS = ("/login", "/healthz", "/static/", "/api/auth/")
 
 @app.before_request
 def require_sign_in():
-    if not cloud.ENABLED or request.path.startswith(OPEN_PATHS):
+    if request.path.startswith(OPEN_PATHS):
+        return
+    if not cloud.ENABLED:  # your own computer: sign in once
+        if localauth.needed():
+            if request.path.startswith(("/api", "/export")):
+                return jsonify(error="Please sign in.", login=True), 401
+            return redirect("/login")
         return
     space = cloud.find(session.get("uid"))
     if not space:  # not signed in, or the server restarted
@@ -168,7 +174,11 @@ def healthz():
 
 @app.get("/login")
 def login_page():
-    if not cloud.ENABLED or cloud.find(session.get("uid")):
+    if not cloud.ENABLED:
+        if not localauth.needed():
+            return redirect("/")
+        return render_template("local_login.html", about=about, site=localauth.SITE)
+    if cloud.find(session.get("uid")):
         return redirect("/")
     return render_template("login.html", about=about)
 
@@ -194,6 +204,13 @@ def _site():
 
 @app.post("/api/auth/<action>")
 def auth(action):
+    if not cloud.ENABLED and action == "logout":
+        localauth.sign_out()
+        return jsonify(ok=True)
+    if not cloud.ENABLED and action == "login":
+        b = body()
+        problem = localauth.sign_in(str(b.get("email") or "").strip().lower()[:200], str(b.get("password") or "")[:200])
+        return (jsonify(error=problem), 400) if problem else jsonify(ok=True)
     if not cloud.ENABLED or action not in ("login", "signup", "verify", "resend", "logout"):
         return jsonify(error="Not found."), 404
     if action == "logout":
@@ -253,7 +270,7 @@ def get_errors():
 @app.get("/")
 def index():
     space = cloud.current()
-    return render_template("index.html", about=about, max_queries=dork.MAX_QUERIES, user=space.email if space else "")
+    return render_template("index.html", about=about, max_queries=dork.MAX_QUERIES, user=space.email if space else localauth.email())
 
 
 # ---------------- dork search: finds that the user reviews by hand ----------------
