@@ -78,8 +78,20 @@ def _call(method, path, token=None, **kw):
 
 def sign_up(email, password):
     """Returns a session, or None when Supabase wants the address confirmed by email first."""
-    d = _call("POST", "/auth/v1/signup", json={"email": email, "password": password}) or {}
-    return d if d.get("access_token") else None
+    taken = "This email already has an account. Sign in instead."
+    try:
+        d = _call("POST", "/auth/v1/signup", json={"email": email, "password": password}) or {}
+    except CloudError as e:
+        if "already registered" in str(e).lower():
+            raise CloudError(taken)
+        raise
+    if d.get("access_token"):
+        return d
+    # With "Confirm email" on, Supabase answers a taken address with a look-alike user that has no identities and
+    # sends no mail.
+    if (d.get("user") or d).get("identities") == []:
+        raise CloudError(taken)
+    return None
 
 
 def sign_in(email, password):
